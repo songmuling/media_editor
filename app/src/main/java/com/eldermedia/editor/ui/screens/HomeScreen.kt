@@ -113,7 +113,7 @@ fun HomeScreen(
 
         FeatureCard(
             title = "视频转音频",
-            subtitle = "从视频里单独提取出声音",
+            subtitle = "从视频里单独提取出 MP3 声音",
             icon = Icons.Rounded.Audiotrack,
             accentColor = GreenAction,
             onClick = onVideoToAudio

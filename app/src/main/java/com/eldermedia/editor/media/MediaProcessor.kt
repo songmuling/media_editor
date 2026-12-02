@@ -27,11 +27,13 @@ data class ExportSuccess(
 class MediaProcessor(private val context: Context) {
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val mp3Engine = Mp3AudioEngine(context)
     private var activeTransformer: Transformer? = null
     private var progressRunnable: Runnable? = null
 
     fun cancel() {
         stopProgressPolling()
+        mp3Engine.cancel()
         mainHandler.post {
             activeTransformer?.cancel()
             activeTransformer = null
@@ -46,14 +48,11 @@ class MediaProcessor(private val context: Context) {
         onSuccess: (ExportSuccess) -> Unit,
         onError: (String) -> Unit
     ) {
-        val clipped = buildClippedMediaItem(uri, startMs, endMs)
-        val edited = EditedMediaItem.Builder(clipped)
-            .setRemoveVideo(true)
-            .build()
-        val fileName = MediaUtils.generateOutputName("音频裁剪", "m4a")
-        runSingleItem(
-            editedMediaItem = edited,
-            isVideo = false,
+        val fileName = MediaUtils.generateOutputName("音频裁剪", "mp3")
+        mp3Engine.trimOrExtractToMp3(
+            uri = uri,
+            startMs = startMs,
+            endMs = endMs,
             fileName = fileName,
             onProgress = onProgress,
             onSuccess = onSuccess,
@@ -67,17 +66,9 @@ class MediaProcessor(private val context: Context) {
         onSuccess: (ExportSuccess) -> Unit,
         onError: (String) -> Unit
     ) {
-        val editedItems = uris.map { uri ->
-            EditedMediaItem.Builder(MediaItem.fromUri(uri))
-                .setRemoveVideo(true)
-                .build()
-        }
-        val sequence = EditedMediaItemSequence(editedItems)
-        val composition = Composition.Builder(sequence).build()
-        val fileName = MediaUtils.generateOutputName("音频合并", "m4a")
-        runComposition(
-            composition = composition,
-            isVideo = false,
+        val fileName = MediaUtils.generateOutputName("音频合并", "mp3")
+        mp3Engine.mergeToMp3(
+            uris = uris,
             fileName = fileName,
             onProgress = onProgress,
             onSuccess = onSuccess,
@@ -134,13 +125,12 @@ class MediaProcessor(private val context: Context) {
         onSuccess: (ExportSuccess) -> Unit,
         onError: (String) -> Unit
     ) {
-        val edited = EditedMediaItem.Builder(MediaItem.fromUri(uri))
-            .setRemoveVideo(true)
-            .build()
-        val fileName = MediaUtils.generateOutputName("提取音频", "m4a")
-        runSingleItem(
-            editedMediaItem = edited,
-            isVideo = false,
+        val duration = MediaUtils.getMediaDurationMs(context, uri)
+        val fileName = MediaUtils.generateOutputName("提取音频", "mp3")
+        mp3Engine.trimOrExtractToMp3(
+            uri = uri,
+            startMs = 0L,
+            endMs = if (duration > 0L) duration else Long.MAX_VALUE / 2000L,
             fileName = fileName,
             onProgress = onProgress,
             onSuccess = onSuccess,

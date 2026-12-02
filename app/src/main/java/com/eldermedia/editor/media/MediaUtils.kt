@@ -83,7 +83,7 @@ object MediaUtils {
         isVideo: Boolean,
         displayName: String
     ): Uri? {
-        val mimeType = if (isVideo) "video/mp4" else "audio/mp4"
+        val mimeType = if (isVideo) "video/mp4" else "audio/mpeg"
         val subFolder = "简剪助手"
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
