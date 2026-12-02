@@ -129,7 +129,6 @@ class Mp3AudioEngine(private val context: Context) {
     private fun createLame(): AndroidLame {
         return LameBuilder()
             .setInSampleRate(TARGET_SAMPLE_RATE)
-            .setInChannels(TARGET_CHANNELS)
             .setOutSampleRate(TARGET_SAMPLE_RATE)
             .setOutChannels(TARGET_CHANNELS)
             .setOutBitrate(MP3_BITRATE_KBPS)
@@ -278,9 +277,15 @@ class Mp3AudioEngine(private val context: Context) {
                                 val stereoShorts = normalizeToTargetStereo(rawShorts, channels, sampleRate)
                                 val frameCount = stereoShorts.size / TARGET_CHANNELS
                                 if (frameCount > 0) {
+                                    val left = ShortArray(frameCount)
+                                    val right = ShortArray(frameCount)
+                                    for (i in 0 until frameCount) {
+                                        left[i] = stereoShorts[i * 2]
+                                        right[i] = stereoShorts[i * 2 + 1]
+                                    }
                                     val neededSize = (1.25 * frameCount + 7200).roundToInt()
                                     val encBuf = if (neededSize > mp3Buf.size) ByteArray(neededSize) else mp3Buf
-                                    val encoded = lame.encodeBufferInterleaved(stereoShorts, frameCount, encBuf)
+                                    val encoded = lame.encode(left, right, frameCount, encBuf)
                                     if (encoded > 0) {
                                         out.write(encBuf, 0, encoded)
                                     }
